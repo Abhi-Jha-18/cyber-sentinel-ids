@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Sentinel | Tactical IDS HUD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Scanlines overlay for futuristic terminal feel -->
+<div class="scanlines"></div>
+<div class="glitch-overlay" id="glitch-screen"></div>
+
+<header class="hud-header">
+    <div class="header-left">
+        <div class="hud-tag">SEC-OPS // LEVEL 4</div>
+        <h1 class="glitch" data-text="CYBER SENTINEL">CYBER SENTINEL</h1>
+        <div class="subtitle">TACTICAL INTRUSION DETECTION SYSTEM // NODE_ALPHA</div>
+    </div>
+    
+    <div class="header-center">
+        <div class="system-time">
+            <span class="label">SYS_TIME:</span>
+            <span id="clock">00:00:00 UTC</span>
+        </div>
+        <div class="system-uptime">
+            <span class="label">UPTIME:</span>
+            <span id="uptime">00h 00m 00s</span>
+        </div>
+    </div>
+
+    <div class="header-right">
+        <div class="sound-control">
+            <button id="btn-sound" title="Toggle audio alarms">
+                <span class="sound-icon">🔈</span> <span class="sound-text">AUDIO OFF</span>
+            </button>
+        </div>
+        <div class="status-container" id="connection-status">
+            <div class="radar"></div>
+            <div class="status-text" id="status-label">Network Live</div>
+        </div>
+    </div>
+</header>
+
+<main class="dashboard-layout">
+    
+    <!-- LEFT COLUMN: Traffic Metrics & Live Chart -->
+    <section class="hud-col left-col">
+        <div class="panel traffic-zone clip-corner">
+            <div class="panel-border-glow"></div>
+            <h2 class="panel-header">
+                <span class="header-accent"></span>
+                >>> TRAFFIC ANALYSIS FEED
+            </h2>
+            
+            <div class="main-stat-card traffic">
+                <div class="card-bg-grid"></div>
+                <div class="card-content">
+                    <h3 class="card-title">Total Packets Analyzed</h3>
+                    <div class="card-value-group">
+                        <div class="card-value" id="total">0</div>
+                        <div class="stat-unit">PKTS</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-grid">
+                <div class="stat-card traffic">
+                    <h3 class="card-title">TCP Streams</h3>
+                    <div class="card-value" id="tcp">0</div>
+                    <div class="bar-container"><div class="bar" id="bar-tcp" style="width: 0%"></div></div>
+                </div>
+                <div class="stat-card traffic">
+                    <h3 class="card-title">UDP Datagrams</h3>
+                    <div class="card-value" id="udp">0</div>
+                    <div class="bar-container"><div class="bar" id="bar-udp" style="width: 0%"></div></div>
+                </div>
+                <div class="stat-card traffic">
+                    <h3 class="card-title">ICMP Echo</h3>
+                    <div class="card-value" id="icmp">0</div>
+                    <div class="bar-container"><div class="bar" id="bar-icmp" style="width: 0%"></div></div>
+                </div>
+                <div class="stat-card traffic">
+                    <h3 class="card-title">Misc Protocols</h3>
+                    <div class="card-value" id="other">0</div>
+                    <div class="bar-container"><div class="bar" id="bar-other" style="width: 0%"></div></div>
+                </div>
+            </div>
+
+            <!-- Bandwidth and Rate info -->
+            <div class="data-row-group">
+                <div class="data-row">
+                    <span class="row-label">PACKET RATE (PPS):</span>
+                    <span class="row-value" id="pps-val">0</span>
+                </div>
+                <div class="data-row">
+                    <span class="row-label">EST. BANDWIDTH:</span>
+                    <span class="row-value" id="bandwidth-val">0.00 Mbps</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Chart Panel -->
+        <div class="panel chart-zone clip-corner">
+            <div class="panel-border-glow"></div>
+            <h2 class="panel-header">
+                <span class="header-accent"></span>
+                >>> REALTIME PACKETS PER SECOND (PPS)
+            </h2>
+            <div class="chart-container">
+                <canvas id="pps-chart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- CENTER COLUMN: Interactive Network Matrix Visualizer -->
+    <section class="hud-col center-col">
+        <div class="panel matrix-zone clip-corner-double">
+            <div class="panel-border-glow"></div>
+            <h2 class="panel-header">
+                <span class="header-accent"></span>
+                >>> INTERACTIVE NETWORK TOPOLOGY MAP
+            </h2>
+            
+            <div class="network-map-container">
+                <!-- Glowing Grid background -->
+                <div class="network-map-grid"></div>
+                <!-- Interactive Canvas -->
+                <canvas id="network-canvas"></canvas>
+                
+                <!-- Overlay Node Info Panel (Hover details) -->
+                <div class="node-details-overlay" id="node-details">
+                    <div class="node-title" id="node-details-title">Select Node</div>
+                    <div class="node-stat">IP: <span id="node-details-ip">-</span></div>
+                    <div class="node-stat">Role: <span id="node-details-role">-</span></div>
+                    <div class="node-stat">Load: <span id="node-details-load">-</span></div>
+                    <div class="node-stat">Status: <span id="node-details-status">-</span></div>
+                </div>
+            </div>
+
+            <!-- System Node Health status grid -->
+            <div class="health-grid">
+                <div class="health-card" id="health-router">
+                    <div class="health-label">CORE_ROUTER</div>
+                    <div class="health-gauge">
+                        <div class="health-fill" id="health-fill-router" style="width: 100%"></div>
+                    </div>
+                    <div class="health-value" id="router-health-val">100%</div>
+                </div>
+                <div class="health-card" id="health-firewall">
+                    <div class="health-label">SPI_FIREWALL</div>
+                    <div class="health-gauge">
+                        <div class="health-fill" id="health-fill-firewall" style="width: 100%"></div>
+                    </div>
+                    <div class="health-value" id="firewall-health-val">100%</div>
+                </div>
+                <div class="health-card" id="health-web_server">
+                    <div class="health-label">WEB_SERVER</div>
+                    <div class="health-gauge">
+                        <div class="health-fill" id="health-fill-web_server" style="width: 100%"></div>
+                    </div>
+                    <div class="health-value" id="web-health-val">100%</div>
+                </div>
+                <div class="health-card" id="health-db_server">
+                    <div class="health-label">DB_CLUSTER</div>
+                    <div class="health-gauge">
+                        <div class="health-fill" id="health-fill-db_server" style="width: 100%"></div>
+                    </div>
+                    <div class="health-value" id="db-health-val">100%</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Threat Intel & Injector Deck -->
+    <section class="hud-col right-col">
+        <div class="panel threat-zone clip-corner">
+            <div class="panel-border-glow"></div>
+            <h2 class="panel-header">
+                <span class="header-accent"></span>
+                >>> THREAT INTELLIGENCE
+            </h2>
+            
+            <div class="main-stat-card threat" id="alert-card">
+                <div class="card-bg-grid"></div>
+                <div class="card-content">
+                    <h3 class="card-title">Critical Security Alerts</h3>
+                    <div class="card-value-group">
+                        <div class="card-value" id="alerts">0</div>
+                        <div class="stat-unit warning-blink">ALERTS</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-grid">
+                <div class="stat-card threat">
+                    <h3 class="card-title">Port Scans</h3>
+                    <div class="card-value" id="port_scans">0</div>
+                </div>
+                <div class="stat-card threat">
+                    <h3 class="card-title">SYN Floods</h3>
+                    <div class="card-value" id="syn_floods">0</div>
+                </div>
+                <div class="stat-card threat">
+                    <h3 class="card-title">ICMP Floods</h3>
+                    <div class="card-value" id="icmp_floods">0</div>
+                </div>
+                <div class="stat-card threat">
+                    <h3 class="card-title">Brute Force</h3>
+                    <div class="card-value" id="brute_forces">0</div>
+                </div>
+            </div>
+
+            <!-- Threat Level Meter -->
+            <div class="threat-level-panel">
+                <div class="threat-level-header">
+                    <span>DEFCON STATUS:</span>
+                    <span id="threat-level-val" class="status-green">NOMINAL (DEFCON 5)</span>
+                </div>
+                <div class="threat-meter">
+                    <div class="threat-meter-segment" id="seg-1"></div>
+                    <div class="threat-meter-segment" id="seg-2"></div>
+                    <div class="threat-meter-segment" id="seg-3"></div>
+                    <div class="threat-meter-segment" id="seg-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attack Vector Injection panel -->
+        <div class="panel control-zone clip-corner">
+            <div class="panel-border-glow"></div>
+            <h2 class="panel-header">
+                <span class="header-accent"></span>
+                >>> TACTICAL ATTACK INJECTOR
+            </h2>
+            
+            <p class="panel-desc">Simulate common cybersecurity attacks to test real-time firewall filtering and rule processing.</p>
+            
+            <div class="injector-grid">
+                <button class="injector-btn" id="btn-scan" data-attack="port_scan">
+                    <span class="btn-scanline"></span>
+                    <span class="btn-text">INJECT PORT SCAN</span>
+                    <span class="btn-detail">Sequential port sweep</span>
+                </button>
+                <button class="injector-btn" id="btn-syn" data-attack="syn_flood">
+                    <span class="btn-scanline"></span>
+                    <span class="btn-text">INJECT SYN FLOOD</span>
+                    <span class="btn-detail">Half-open TCP overload</span>
+                </button>
+                <button class="injector-btn" id="btn-icmp" data-attack="icmp_flood">
+                    <span class="btn-scanline"></span>
+                    <span class="btn-text">INJECT ICMP FLOOD</span>
+                    <span class="btn-detail">Ping request saturation</span>
+                </button>
+                <button class="injector-btn" id="btn-brute" data-attack="brute_force">
+                    <span class="btn-scanline"></span>
+                    <span class="btn-text">INJECT BRUTE FORCE</span>
+                    <span class="btn-detail">Auth credential fatigue</span>
+                </button>
+            </div>
+            
+            <div class="reset-container">
+                <button class="reset-btn" id="btn-reset">
+                    RESET SYSTEM STATE & LOGS
+                </button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- BOTTOM ROW: Full Width Monospace Terminal Log & CLI Console -->
+<footer class="hud-footer">
+    <div class="panel terminal-zone clip-corner-double">
+        <div class="panel-border-glow"></div>
+        <h2 class="panel-header">
+            <span class="header-accent"></span>
+            >>> TACTICAL CONSOLE - LIVE IDS FEED
+            <div class="console-actions">
+                <span id="log-speed-indicator">SYNC_RATE: 1.0s</span>
+                <button class="console-action-btn" id="btn-pause-log">PAUSE</button>
+                <button class="console-action-btn" id="btn-clear-log">CLEAR</button>
+            </div>
+        </h2>
+        
+        <div class="terminal-container">
+            <div class="terminal-body" id="terminal-body">
+                <!-- Log entries will be prepended here -->
+            </div>
+            <form class="terminal-input-container" id="terminal-form">
+                <span class="terminal-prompt">root@cybersentinel:~$</span>
+                <input type="text" id="terminal-input" placeholder="Type /help for tactical commands..." autocomplete="off" />
+            </form>
+        </div>
+    </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
